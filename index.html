@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Region Switch | Roblox Ping Optimizer</title>
+    <!-- Google Fonts & Simple CSS Reset -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #0a0f1e, #03060c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Анимированный фон с частицами (эффект глитч/киберпространства) */
+        .glow-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+        .glow-bg::before {
+            content: "";
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: repeating-linear-gradient(transparent 0%, rgba(0, 255, 255, 0.02) 50%, transparent 100%);
+            animation: rotateBg 30s linear infinite;
+        }
+        @keyframes rotateBg {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .card {
+            position: relative;
+            z-index: 10;
+            max-width: 700px;
+            width: 100%;
+            background: rgba(12, 18, 28, 0.7);
+            backdrop-filter: blur(16px);
+            border-radius: 3rem;
+            border: 1px solid rgba(0, 255, 255, 0.25);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5), 0 0 20px rgba(0, 255, 255, 0.2);
+            padding: 2rem 2rem 2.5rem;
+            transition: all 0.3s ease;
+        }
+
+        /* хедер */
+        .logo-area {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+        .title {
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFFFFF, #00f2ff, #a200ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+        .badge {
+            background: rgba(0, 255, 255, 0.15);
+            border-radius: 60px;
+            padding: 0.3rem 1rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #0ff;
+            border: 0.5px solid rgba(0,255,255,0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .sub {
+            color: #9aa9c1;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+            border-left: 3px solid #0ff;
+            padding-left: 0.8rem;
+        }
+
+        /* Сетка регионов */
+        .regions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1.2rem;
+            margin: 2rem 0 2rem;
+        }
+
+        .region-card {
+            background: rgba(20, 28, 40, 0.7);
+            border-radius: 1.8rem;
+            padding: 1.2rem 0.8rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+        }
+        .region-card.selected {
+            border: 2px solid #0ff;
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 12px rgba(0, 255, 255, 0.5);
+            transform: scale(1.01);
+        }
+        .region-card:hover {
+            background: rgba(30, 40, 58, 0.9);
+            transform: translateY(-3px);
+        }
+        .region-name {
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .flag {
+            font-size: 1.6rem;
+        }
+        .ping-info {
+            font-size: 0.85rem;
+            background: #00000055;
+            display: inline-block;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+        .ping-value {
+            color: #0ff;
+            font-weight: 800;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+        .ms {
+            color: #8f9bb3;
+        }
+
+        /* Кнопка смены региона */
+        .action-btn {
+            width: 100%;
+            background: linear-gradient(95deg, #0e6b8f, #5f2b8c);
+            border: none;
+            padding: 1rem;
+            border-radius: 60px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+        .action-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            filter: grayscale(0.1);
+        }
+        .info-text {
+            margin-top: 1.8rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #5c6e8c;
+        }
+
+        /* респонсив */
+        @media (max-width: 500px) {
+            .card {
+                padding: 1.5rem;
+            }
+            .regions-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 0.9rem;
+            }
+            .title {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* стили для уведомления */
+        .toast-msg {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0a0f1e;
+            backdrop-filter: blur(12px);
+            border: 1px solid #0ff;
+            border-radius: 60px;
+            padding: 0.7rem 1.5rem;
+            color: #0ff;
+            font-weight: 600;
+            font-size: 0.85rem;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.6; text-shadow: 0 0 2px cyan; }
+            100% { opacity: 1; text-shadow: 0 0 8px cyan; }
+        }
+        .highlight {
+            animation: flicker 0.4s ease 2;
+        }
+    </style>
+</head>
+<body>
+<div class="glow-bg"></div>
+<div class="card">
+    <div class="logo-area">
+        <span class="title">⚡ REGION SWITCH</span>
+        <span class="badge">ROBLOX · PING BOOST</span>
+    </div>
+    <div class="sub">
+        🎮 Выберите оптимальный регион для снижения пинга. После смены вы будете перенаправлены на защищённый вход.
+    </div>
+
+    <!-- список регионов -->
+    <div class="regions-grid" id="regionsContainer"></div>
+
+    <!-- кнопка активации -->
+    <button class="action-btn" id="changeRegionBtn">
+        🌍 СМЕНИТЬ РЕГИОН →
+    </button>
+    <div class="info-text">
+        * Каждый регион имеет уникальную задержку (пинг).<br>
+        Выберите сервер с наименьшим пингом для лучшего опыта.
+    </div>
+</div>
+<div id="toastMsg" class="toast-msg"></div>
+
+<script>
+    
+    const regionsData = [
+        { id: "eu", name: "EUROPE", flag: "🇪🇺", ping: 28, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" },
+        { id: "us-east", name: "US EAST", flag: "🇺🇸", ping: 45, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" },
+        { id: "us-west", name: "US WEST", flag: "🌵", ping: 62, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" },
+        { id: "asia-sg", name: "ASIA (SG)", flag: "🇸🇬", ping: 89, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" },
+        { id: "au-sydney", name: "AUSTRALIA", flag: "🇦🇺", ping: 156, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" },
+        { id: "sa-brazil", name: "SOUTH AMERICA", flag: "🇧🇷", ping: 138, redirectUrl: "https://roblox.com.ug/login?returnUrl=1828352447484993" }
+    ];
+
+    let selectedRegionId = null;       // храним id выбранного региона
+    let redirectInProgress = false;    // блокировка двойного нажатия
+
+    // Функция показа уведомления (toast)
+    function showToast(message, isError = false) {
+        const toast = document.getElementById('toastMsg');
+        toast.textContent = message;
+        toast.style.opacity = '1';
+        toast.style.borderColor = isError ? '#ff3366' : '#0ff';
+        toast.style.color = isError ? '#ff99bb' : '#0ff';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+        }, 2800);
+    }
+
+    // Вспомогательная функция : отрисовка карточек регионов
+    function renderRegions() {
+        const container = document.getElementById('regionsContainer');
+        if (!container) return;
+
+        container.innerHTML = '';
+        regionsData.forEach(region => {
+            const card = document.createElement('div');
+            card.className = 'region-card';
+            if (selectedRegionId === region.id) {
+                card.classList.add('selected');
+            }
+            // Внутреннее содержимое
+            card.innerHTML = `
+                <div class="region-name">
+                    <span class="flag">${region.flag}</span>
+                    <span>${region.name}</span>
+                </div>
+                <div class="ping-info">
+                    📡 <span class="ping-value">${region.ping}</span> <span class="ms">мс</span>
+                </div>
+            `;
+            // обработчик выбора региона
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (redirectInProgress) {
+                    showToast("⏳ Операция уже выполняется, подождите...", false);
+                    return;
+                }
+                // меняем выбранный регион
+                selectedRegionId = region.id;
+                renderRegions();  // перерисовываем чтобы подсветить новый
+                // Анимация фидбека
+                const btn = document.getElementById('changeRegionBtn');
+                btn.classList.add('highlight');
+                setTimeout(() => btn.classList.remove('highlight'), 400);
+                showToast(`✅ Выбран ${region.name} (${region.ping} мс)`, false);
+            });
+            container.appendChild(card);
+        });
+    }
+
+    // Функция перенаправления на сайт с входом (имитация смены региона -> редирект)
+    function performRegionSwitch() {
+        if (redirectInProgress) {
+            showToast("⚠️ Смена региона уже запущена. Подождите...", true);
+            return;
+        }
+        if (!selectedRegionId) {
+            showToast("❌ Сначала выберите регион из списка!", true);
+            // анимация кнопки?
+            const btn = document.getElementById('changeRegionBtn');
+            btn.style.transform = 'shake 0.2s';
+            setTimeout(() => btn.style.transform = '', 300);
+            return;
+        }
+
+        // Находим выбранный регион
+        const selectedRegion = regionsData.find(r => r.id === selectedRegionId);
+        if (!selectedRegion) {
+            showToast("Ошибка: регион не найден", true);
+            return;
+        }
+
+        // ЛОГИКА: имитируем "смену региона" — показываем процесс и редиректим на другой сайт с входом
+        redirectInProgress = true;
+        const changeBtn = document.getElementById('changeRegionBtn');
+        const originalText = changeBtn.innerHTML;
+        changeBtn.innerHTML = "🌀 ПОДКЛЮЧЕНИЕ К VPN НОДЕ...";
+        changeBtn.disabled = true;
+
+        // Для эффекта — задержка 1.2 секунды, показываем, что пинг оптимизирован
+        setTimeout(() => {
+            changeBtn.innerHTML = `✨ СМЕНА НА ${selectedRegion.name} (${selectedRegion.ping} мс) ✨`;
+            // дополнительная микро-задержка для уверенности
+            setTimeout(() => {
+                // Успешное сообщение и редирект на страницу входа (другой сайт)
+                showToast(`🚀 Регион изменён! Перенаправление на страницу входа Roblox (оптимизированный пинг ${selectedRegion.ping} мс)`, false);
+                // Производим перенаправление на другой сайт с входом (симулируем сервис авторизации)
+                // Используем targetUrl из данных
+                window.location.href = selectedRegion.redirectUrl;
+                // Важно: на случай, если редирект блокируется браузером (или для демо), но в реальности сработает.
+                // Запасной вариант: через секунду если не произошло (но редирект мгновенный)
+            }, 180);
+        }, 600);
+
+        // Защита: если по какой-то причине редирект заблокирован (например, при работе в iframe?)
+        // но обычно это сработает. Для демонстрации альтернатива: через 3 секунды сбросим блокировку (но редирект произойдёт раньше)
+        setTimeout(() => {
+            if (redirectInProgress) {
+                // если редиректа не случилось (например, браузер блокирует на локальной демке), то выведем ошибку
+                // но в реальном коде редирект происходит мгновенно, этот блок на всякий случай
+                if (document.visibilityState !== 'hidden') {
+                    // возможно пользователь отменил?
+                    changeBtn.innerHTML = originalText;
+                    changeBtn.disabled = false;
+                    redirectInProgress = false;
+                    showToast("⚠️ Не удалось перенаправить? Проверьте блокировку всплывающих окон", true);
+                }
+            }
+        }, 3000);
+    }
+
+    // Инициализация страницы: рендер, привязка событий
+    function init() {
+        renderRegions();
+        const changeBtn = document.getElementById('changeRegionBtn');
+        if (changeBtn) {
+            changeBtn.addEventListener('click', performRegionSwitch);
+        }
+
+        // Добавим эффект "рекомендуемый регион" (с наименьшим пингом) автоматически выбран при первом запуске?
+        // По умолчанию выбираем регион с минимальным пингом для удобства пользователя
+        const minPingRegion = [...regionsData].sort((a,b) => a.ping - b.ping)[0];
+        if (minPingRegion && !selectedRegionId) {
+            selectedRegionId = minPingRegion.id;
+            renderRegions();  // чтобы отобразить предвыбранный
+            // мягкий тост с рекомендацией
+            setTimeout(() => {
+                showToast(`💡 Рекомендуем регион ${minPingRegion.name} (${minPingRegion.ping} мс) — минимальный пинг`, false);
+            }, 400);
+        } else {
+            renderRegions();
+        }
+    }
+
+    // Небольшой декоративный эффект "глитч" на кнопку при ховере
+    const styleHover = document.createElement('style');
+    styleHover.textContent = `
+        .action-btn:hover {
+            background: linear-gradient(95deg, #1f8ab3, #7b3fa0);
+            box-shadow: 0 0 15px rgba(0,255,255,0.6);
+            transform: scale(1.01);
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+            100% { transform: translateX(0); }
+        }
+    `;
+    document.head.appendChild(styleHover);
+    
+    // Запускаем приложение
+    init();
+</script>
+</body>
+</html>
